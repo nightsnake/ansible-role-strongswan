@@ -6,8 +6,31 @@
     group: root
     mode: 0644
   when: strongswan_apparmor_enabled
-        
-- name: apparmor | allow to read certificates
+
+- name: "Add ABI AppArmor for swanctl"
+  ansible.builtin.lineinfile:
+    path: /etc/apparmor.d/usr.sbin.swanctl
+    regexp: '^abi <abi/4\.0>,$'
+    line: 'abi <abi/4.0>,'
+    insertafter: '^#include <tunables/global>$'
+    validate: 'apparmor_parser -d %s'
+  when: ansible_os_family == 'Debian'
+
+- name: "Add ABI AppArmor for swanctl"
+  ansible.builtin.lineinfile:
+    path: /etc/apparmor.d/usr.sbin.charon-systemd
+    regexp: '^abi <abi/4\.0>,$'
+    line: 'abi <abi/4.0>,'
+    insertafter: '^#include <tunables/global>$'
+    validate: 'apparmor_parser -d %s'
+  when: ansible_os_family == 'Debian'
+
+- name: apparmor | allow to start and read certificates
   command: apparmor_parser -r /etc/apparmor.d/usr.sbin.swanctl
   changed_when: false
   when: strongswan_apparmor_enabled
+
+- name: apparmor | allow to start 
+  command: apparmor_parser -r /etc/apparmor.d/usr.sbin.charon-systemd
+  changed_when: false
+  when: strongswan_apparmor_enabled  
