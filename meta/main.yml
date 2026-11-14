@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Aleksey Uchakin a.k.a. Night_Snake
+  description: Role for install strongswan
+  company: nixman.info
+  min_ansible_version: 2.9
+  github_branch:
+  - name: Ubuntu
+    versions:
+    - jammy
+    - noble
