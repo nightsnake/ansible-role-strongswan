@@ -12,6 +12,7 @@ strongswan_key_file: "{{ hostname }}.key"
 strongswan_cert_file: "{{ hostname }}.pem"
 strongswan_ipsec_if: "eth0"
 strongswan_vti_if: "vti-${PLUTO_IF_ID_OUT}"
+strongswan_swanctl_svc: strongswan.service
 
 # Оптимизированный набор плагинов для site-to-site с сертификатами
 strongswan_module_settings:
