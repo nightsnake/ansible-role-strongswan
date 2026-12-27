@@ -1,66 +1,68 @@
 ---
-- name: Configure Strongswan strongswan.conf
-  template:
+- name: Configure strongswan.conf
+  ansible.builtin.template:
     src: strongswan.conf.j2
     dest: "{{ strongswan_conf_file }}"
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
   when: strongswan_module_settings is defined
   notify: Restart strongswan
 
-- name: Create conf.d directory
-  file:
+- name: Ensure swanctl configuration directory exists
+  ansible.builtin.file:
     path: "{{ strongswan_swanctl_config_dir }}"
     state: directory
     owner: root
     group: root
-    mode: 0755
-  
-- name: Ensure folder for updown script exists
+    mode: "0755"
+
+- name: Ensure swanctl scripts directory exists
   ansible.builtin.file:
     path: "{{ strongswan_swanctl_scripts_dir }}"
     state: directory
+    owner: root
+    group: root
+    mode: "0755"
 
-- name: Configure Strongswan updown script
-  template:
+- name: Configure updown script
+  ansible.builtin.template:
     src: updown.sh.j2
     dest: "{{ strongswan_swanctl_updown_file }}"
     owner: root
     group: root
-    mode: '0755'
-  notify:
-    - Restart strongswan
+    mode: "0755"
+  notify: Restart strongswan
 
-- name: Generate connection configs
-  template:
+- name: Generate connection configurations
+  ansible.builtin.template:
     src: connection.conf.j2
     dest: "{{ strongswan_swanctl_config_dir }}/{{ item.name }}.conf"
     owner: root
     group: root
-    mode: 0644
+    mode: "0644"
   loop: "{{ strongswan_conn_list }}"
   notify: Reload swanctl
   when: strongswan_conn_list | length > 0
 
-- name: Remove old connection configs
-  find:
+- name: Find connection configurations to remove
+  ansible.builtin.find:
     paths: "{{ strongswan_swanctl_config_dir }}"
     patterns: "*.conf"
-    excludes: "{{ strongswan_conn_list | map(attribute='name') | map('regex_replace', '^(.*)$', '\\1.conf') | list }}"
-  register: old_configs
+    excludes: "{{ strongswan_conn_list | map(attribute='name') | map('regex_replace', '$', '.conf') | list }}"
+  register: _old_conn_configs
   when: strongswan_conn_list | length > 0
 
-- name: Delete orphaned connection configs
-  file:
+- name: Remove orphaned connection configurations
+  ansible.builtin.file:
     path: "{{ item.path }}"
     state: absent
-  loop: "{{ old_configs.files }}"
-  when: old_configs.files | length > 0
+  loop: "{{ _old_conn_configs.files | default([]) }}"
+  when: (strongswan_conn_list | length > 0) and ((_old_conn_configs.files | default([])) | length > 0)
   notify: Reload swanctl
 
-- name: Ensure Strongswan service is enabled and started
-  systemd:
+- name: Enable and start strongSwan service
+  ansible.builtin.systemd:
     name: "{{ strongswan_swanctl_svc }}"
     state: started
     enabled: true

@@ -1,14 +1,23 @@
 ---
 - name: Restart strongswan
-  systemd:
-    name: strongswan
+  ansible.builtin.systemd:
+    name: "{{ strongswan_swanctl_svc }}"
     state: restarted
-    daemon_reload: yes
-  when: ansible_service_mgr == 'systemd'
+    daemon_reload: true
+  when: ansible_facts.service_mgr == 'systemd'
 
 - name: Reload swanctl
-  command: swanctl --load-all
-  listen: reload swanctl
-  register: reload_result
-  changed_when: reload_result.rc == 0
-  failed_when: reload_result.rc != 0
+  ansible.builtin.command: swanctl --load-all
+  register: _reload_result
+  changed_when: _reload_result.rc == 0
+  failed_when: _reload_result.rc != 0
+
+- name: Reload AppArmor profiles
+  ansible.builtin.command: apparmor_parser -r "{{ item }}"
+  loop:
+    - /etc/apparmor.d/usr.sbin.swanctl
+    - /etc/apparmor.d/usr.sbin.charon-systemd
+  changed_when: false
+  when:
+    - strongswan_apparmor_available | default(false) | bool
+    - not (_strongswan_is_container | default(false) | bool)

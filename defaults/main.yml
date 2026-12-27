@@ -1,46 +1,74 @@
 ---
+# =============================================================================
+# Feature flags
+# =============================================================================
+# Fetch Let's Encrypt certificates and symlink them into the swanctl x509
+# directories so charon can use them.
 strongswan_letsencrypt_enable: false
 
+# Opt-in host hardening (see tasks/apparmor.yml and tasks/selinux.yml).
 strongswan_apparmor_enabled: false
-strongswan_swanctl_root_dir: "/etc/swanctl"
-strongswan_swanctl_config_dir: "{{ strongswan_swanctl_root_dir }}/conf.d"
-strongswan_swanctl_scripts_dir: "{{ strongswan_swanctl_root_dir }}/scripts"
-strongswan_conf_file: "/etc/strongswan.conf"
-strongswan_swanctl_config_file: "{{ strongswan_swanctl_config_dir }}/swanctl.conf"
-strongswan_swanctl_updown_file: "{{ strongswan_swanctl_scripts_dir }}/updown.sh"
-strongswan_key_file: "{{ hostname }}.key"
-strongswan_cert_file: "{{ hostname }}.pem"
+strongswan_selinux_enabled: false
+
+# Disable and mask the legacy strongswan-starter (stroke/starter) service so it
+# cannot conflict with the swanctl (VICI) stack. Only relevant on hosts that
+# previously had the legacy `strongswan` meta-package installed.
+strongswan_disable_starter: true
+
+# =============================================================================
+# Paths (OS-independent). The strongSwan 5.x vs 6.x configuration layout lives
+# in vars/Debian.yml and vars/RedHat.yml.
+# =============================================================================
+# Let's Encrypt / certificate material.
+strongswan_cert_dir: "/opt/certbot/certs"
+strongswan_key_file: "{{ inventory_hostname }}.key"
+strongswan_cert_file: "{{ inventory_hostname }}.pem"
+
+# AppArmor local include files for the swanctl/charon profiles (Debian/Ubuntu).
+strongswan_apparmor_file: "/etc/apparmor.d/local/usr.sbin.swanctl"
+strongswan_apparmor_charon_file: "/etc/apparmor.d/local/usr.sbin.charon-systemd"
+
+# =============================================================================
+# Connection / updown script
+# =============================================================================
 strongswan_ipsec_if: "eth0"
 strongswan_vti_if: "vti-${PLUTO_IF_ID_OUT}"
-strongswan_swanctl_svc: strongswan.service
 
-# Оптимизированный набор плагинов для site-to-site с сертификатами
+# systemd unit that runs charon-systemd (the VICI daemon).
+strongswan_swanctl_svc: "strongswan.service"
+
+# =============================================================================
+# strongSwan daemon settings
+# =============================================================================
+# Optimised plugin set for site-to-site with certificate auth. `vici` is listed
+# only under charon (the daemon that exposes the VICI socket). swanctl is a VICI
+# *client* and links libvici; telling it to load the charon-side vici plugin
+# makes it dlopen libstrongswan-vici.so, whose libcharon symbols are undefined
+# in a swanctl process and surface as "undefined symbol: action_names".
 strongswan_module_settings:
   swanctl:
-    load: "pem x509 pubkey openssl random vici"
+    load: "pem x509 pubkey openssl random"
   charon:
-    load: "random nonce aesni aes sha1 sha2 md5 gcm hmac kdf vici kernel-netlink socket-default connmark updown x509 revocation constraints pubkey pkcs1 pkcs8 pem openssl gmp"
+    load: >-
+      random nonce aesni aes sha1 sha2 md5 gcm hmac kdf vici kernel-netlink
+      socket-default connmark updown x509 revocation constraints pubkey pkcs1
+      pkcs8 pem openssl gmp
     dpd_delay: "60"
     dpd_action: "restart"
     retransmit_timeout: "4"
     retransmit_tries: "5"
     mobike: "no"
 
-# Включение конфигурации отдельных плагинов
+# Enable/configure individual plugins.
 strongswan_plugins_config: {}
-# Пример:
-# strongswan_plugins_config:
-#   bypass-lan:
-#     interfaces_use: eth0
-#     # other options...
 
-# Настройки по умолчанию для всех соединений
+# Defaults applied to every connection in strongswan_conn_list.
 strongswan_connection_defaults:
   version: 2
   fragmentation: "yes"
   mobike: "no"
-  rekey_time: 0s
-  dpd_delay: 60s
+  rekey_time: "0s"
+  dpd_delay: "60s"
   send_cert: always
   proposals: chacha20poly1305-sha512-curve25519-prfsha512,aes256gcm16-sha384-prfsha384-ecp384
   local:
@@ -50,22 +78,36 @@ strongswan_connection_defaults:
   children_defaults:
     start_action: start
     dpd_action: restart
-    rekey_time: 0s
+    rekey_time: "0s"
     esp_proposals: chacha20poly1305-sha512,aes256gcm16-ecp384,aes256-sha256
 
-# Список соединений (должен быть переопределен)
+# List of connections (must be overridden by the user). Each entry needs a
+# `name` (the conf.d filename) and a `connection` dict.
 strongswan_conn_list: []
 
-# Отключение устаревшего демона
-strongswan_disable_starter: true
-
-skip_apparmor_selinux: true
-
-strongswan_package_list: 
-  - strongswan-swanctl 
-  - strongswan-pki 
-  - charon-systemd 
-  - libstrongswan-standard-plugins 
-  - libstrongswan-extra-plugins 
-  - libcharon-extra-plugins 
-  - strongswan 
+# =============================================================================
+# Static data (overridable, but not OS-specific)
+# =============================================================================
+# Let's Encrypt CA and intermediate certificates, trusted by charon so it can
+# validate peer certificates.
+strongswan_x509ca_list:
+  - https://letsencrypt.org/certs/isrgrootx1.pem
+  - https://letsencrypt.org/certs/isrg-root-x2.pem
+  - https://letsencrypt.org/certs/2024/e5.pem
+  - https://letsencrypt.org/certs/2024/e6.pem
+  - https://letsencrypt.org/certs/2024/e7.pem
+  - https://letsencrypt.org/certs/2024/e8.pem
+  - https://letsencrypt.org/certs/2024/r10.pem
+  - https://letsencrypt.org/certs/2024/r11.pem
+  - https://letsencrypt.org/certs/2024/r12.pem
+  - https://letsencrypt.org/certs/2024/r13.pem
+  - https://letsencrypt.org/certs/gen-y/int-ye1.pem
+  - https://letsencrypt.org/certs/gen-y/int-ye2.pem
+  - https://letsencrypt.org/certs/gen-y/int-yr1.pem
+  - https://letsencrypt.org/certs/gen-y/int-yr2.pem
+  - https://letsencrypt.org/certs/lets-encrypt-r3.pem
+  - https://letsencrypt.org/certs/lets-encrypt-r4.pem
+  - https://letsencrypt.org/certs/lets-encrypt-e2.pem
+  - https://letsencrypt.org/certs/lets-encrypt-e1.pem
+  - https://letsencrypt.org/certs/gen-y/root-ye-by-x2.pem
+  - https://letsencrypt.org/certs/gen-y/root-yr-by-x1.pem

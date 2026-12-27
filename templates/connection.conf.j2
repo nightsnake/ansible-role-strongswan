@@ -14,12 +14,18 @@ connections {
     proposals = {{ item.connection.proposals | default(strongswan_connection_defaults.proposals) }}
     local {
       auth = {{ item.connection.local.auth | default(strongswan_connection_defaults.local.auth) }}
+{% if item.connection.local.certs is defined %}
       certs = {{ item.connection.local.certs }}
+{% endif %}
+{% if item.connection.local.id is defined %}
       id = {{ item.connection.local.id }}
+{% endif %}
     }
     remote {
       auth = {{ item.connection.remote.auth | default(strongswan_connection_defaults.remote.auth) }}
+{% if item.connection.remote.id is defined %}
       id = {{ item.connection.remote.id }}
+{% endif %}
     }
     children {
 {% for child_name, child_config in item.connection.children.items() %}
@@ -30,9 +36,15 @@ connections {
         dpd_action = {{ child_config.dpd_action | default(strongswan_connection_defaults.children_defaults.dpd_action) }}
         rekey_time = {{ child_config.rekey_time | default(strongswan_connection_defaults.children_defaults.rekey_time) }}
         esp_proposals = {{ child_config.esp_proposals | default(strongswan_connection_defaults.children_defaults.esp_proposals) }}
+{% if child_config.updown is defined %}
         updown = {{ child_config.updown }}
+{% endif %}
+{% if child_config.if_id_out is defined %}
         if_id_out = {{ child_config.if_id_out }}
+{% endif %}
+{% if child_config.if_id_in is defined %}
         if_id_in = {{ child_config.if_id_in }}
+{% endif %}
       }
 {% endfor %}
     }

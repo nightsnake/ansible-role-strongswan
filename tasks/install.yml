@@ -1,8 +1,5 @@
 ---
-- name: Install from distro packages
-  package:
+- name: Install strongSwan packages
+  ansible.builtin.package:
     name: "{{ strongswan_package_list }}"
     state: present
-
-- name: flush handlers
-  meta: flush_handlers

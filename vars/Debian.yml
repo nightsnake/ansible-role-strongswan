@@ -1,0 +1,30 @@
+---
+# swanctl (VICI) stack packages for Debian/Ubuntu. The legacy `strongswan`
+# meta-package is deliberately omitted: it pulls in strongswan-starter and
+# strongswan-charon (the deprecated stroke/starter stack), which the role then
+# has to mask and which can produce mixed-version plugin ABI errors.
+strongswan_package_list:
+  - strongswan-swanctl
+  - strongswan-pki
+  - charon-systemd
+  - libstrongswan-standard-plugins
+  - libstrongswan-extra-plugins
+  - libcharon-extra-plugins
+
+# Installed when `strongswan_apparmor_enabled` is true.
+strongswan_apparmor_packages:
+  - apparmor
+  - apparmor-utils
+  - apparmor-profiles
+
+strongswan_selinux_packages: []
+
+# strongSwan 5.x configuration layout (Debian/Ubuntu).
+strongswan_conf_file: /etc/strongswan.conf
+strongswan_swanctl_root_dir: /etc/swanctl
+strongswan_swanctl_config_dir: /etc/swanctl/conf.d
+strongswan_swanctl_scripts_dir: /etc/swanctl/scripts
+strongswan_swanctl_updown_file: /etc/swanctl/scripts/updown.sh
+strongswan_x509ca_dir: /etc/swanctl/x509ca
+strongswan_x509_dir: /etc/swanctl/x509
+strongswan_x509private_dir: /etc/swanctl/private

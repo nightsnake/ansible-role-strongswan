@@ -1,0 +1,23 @@
+---
+# SELinux hardening for strongSwan. Only runs on RHEL-based systems when
+# `strongswan_selinux_enabled` is true. The management tools are installed here
+# if they are missing.
+
+- name: Install SELinux management tools
+  ansible.builtin.package:
+    name: "{{ strongswan_selinux_packages }}"
+    state: present
+
+# charon runs in the ipsec_t domain; make sure the swanctl configuration and
+# any certificate/private-key material carry the correct SELinux labels.
+- name: Restore SELinux context on swanctl configuration
+  ansible.builtin.command: restorecon -R "{{ strongswan_swanctl_root_dir }}"
+  changed_when: false
+  when: ansible_facts.selinux.status in ['enabled', 'permissive']
+
+- name: Restore SELinux context on Let's Encrypt certificate directory
+  ansible.builtin.command: restorecon -R "{{ strongswan_cert_dir }}"
+  changed_when: false
+  when:
+    - strongswan_letsencrypt_enable | bool
+    - ansible_facts.selinux.status in ['enabled', 'permissive']

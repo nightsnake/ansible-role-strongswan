@@ -1,40 +1,40 @@
 # {{ ansible_managed }}
 # strongSwan main configuration file
 
-# Глобальные настройки
+# Global settings
 swanctl {
     load = {{ strongswan_module_settings.swanctl.load }}
 }
 
-# Основная конфигурация charon
+# Main charon configuration
 charon {
-    # Загрузка плагинов
+    # Plugins to load
     load = {{ strongswan_module_settings.charon.load }}
-    
-    # Базовые настройки
+
+    # Base settings
     dpd_delay = {{ strongswan_module_settings.charon.dpd_delay }}
     dpd_action = {{ strongswan_module_settings.charon.dpd_action }}
     retransmit_timeout = {{ strongswan_module_settings.charon.retransmit_timeout }}
     retransmit_tries = {{ strongswan_module_settings.charon.retransmit_tries }}
     mobike = {{ strongswan_module_settings.charon.mobike }}
-    
-    # Конфигурация плагинов
+
+    # Plugin configuration
     plugins {
-        # Подключение стандартных конфигураций плагинов
+        # Include standard plugin configuration snippets
         include strongswan.d/charon/*.conf
-        
-        # Конфигурация пользовательских плагинов из strongswan_plugins_config
-        {% if strongswan_plugins_config is defined and strongswan_plugins_config | length > 0 %}
-        {% for plugin, config in strongswan_plugins_config.items() %}
+
+        # Custom plugin configuration from strongswan_plugins_config
+{% if strongswan_plugins_config | length > 0 %}
+{% for plugin, config in strongswan_plugins_config.items() %}
         {{ plugin }} {
-            {% for key, value in config.items() %}
+{% for key, value in config.items() %}
             {{ key }} = {{ value }}
-            {% endfor %}
+{% endfor %}
         }
-        {% endfor %}
-        {% endif %}
+{% endfor %}
+{% endif %}
     }
 }
 
-# Подключение стандартных конфигураций
+# Include standard configuration snippets
 include strongswan.d/*.conf

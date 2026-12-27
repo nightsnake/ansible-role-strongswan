@@ -1,0 +1,27 @@
+---
+# strongSwan on RHEL/Rocky/AlmaLinux (EPEL) and Fedora is a single `strongswan`
+# package that ships charon, swanctl, pki and the plugins together.
+strongswan_package_list:
+  - strongswan
+
+strongswan_apparmor_packages: []
+
+# Installed when `strongswan_selinux_enabled` is true.
+strongswan_selinux_packages:
+  - policycoreutils
+  - policycoreutils-python-utils
+  - python3-libselinux
+  - libselinux-utils
+  - setroubleshoot-server
+
+# strongSwan 6.x configuration layout (RHEL/Rocky/AlmaLinux/Fedora via EPEL):
+# the configuration moved from /etc/strongswan.conf and /etc/swanctl into
+# /etc/strongswan/strongswan.conf and /etc/strongswan/swanctl.
+strongswan_conf_file: /etc/strongswan/strongswan.conf
+strongswan_swanctl_root_dir: /etc/strongswan/swanctl
+strongswan_swanctl_config_dir: /etc/strongswan/swanctl/conf.d
+strongswan_swanctl_scripts_dir: /etc/strongswan/swanctl/scripts
+strongswan_swanctl_updown_file: /etc/strongswan/swanctl/scripts/updown.sh
+strongswan_x509ca_dir: /etc/strongswan/swanctl/x509ca
+strongswan_x509_dir: /etc/strongswan/swanctl/x509
+strongswan_x509private_dir: /etc/strongswan/swanctl/private

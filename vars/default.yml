@@ -1,0 +1,19 @@
+---
+# Fallback values for OS families without a dedicated vars file. Only Debian
+# (and derivatives) and RedHat/Fedora are supported; on anything else the
+# package list stays empty and the install task is a no-op. The paths below
+# mirror the strongSwan 5.x layout.
+strongswan_package_list: []
+
+strongswan_apparmor_packages: []
+strongswan_selinux_packages: []
+
+# strongSwan 5.x configuration layout.
+strongswan_conf_file: /etc/strongswan.conf
+strongswan_swanctl_root_dir: /etc/swanctl
+strongswan_swanctl_config_dir: /etc/swanctl/conf.d
+strongswan_swanctl_scripts_dir: /etc/swanctl/scripts
+strongswan_swanctl_updown_file: /etc/swanctl/scripts/updown.sh
+strongswan_x509ca_dir: /etc/swanctl/x509ca
+strongswan_x509_dir: /etc/swanctl/x509
+strongswan_x509private_dir: /etc/swanctl/private

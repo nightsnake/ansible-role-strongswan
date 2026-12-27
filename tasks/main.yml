@@ -1,11 +1,33 @@
 ---
-- include_tasks: install.yml
+- name: Detect containerized environment
+  ansible.builtin.set_fact:
+    _strongswan_is_container: "{{ ansible_facts.virtualization_type in ['docker', 'lxc', 'container', 'podman', 'containerd', 'systemd-nspawn'] }}"
 
-- include_tasks: disable_starter.yml
+- name: Load distribution specific variables
+  ansible.builtin.include_tasks: dist_vars.yml
 
-- include_tasks: apparmor.yml
+- name: Install strongSwan
+  ansible.builtin.include_tasks: install.yml
 
-- include_tasks: letsencrypt.yml
-  when: strongswan_letsencrypt_enable is true
+- name: Disable the legacy strongswan-starter service
+  ansible.builtin.include_tasks: disable_starter.yml
+  when: strongswan_disable_starter | bool
 
-- include_tasks: config.yml
+- name: Apply AppArmor hardening
+  ansible.builtin.include_tasks: apparmor.yml
+  when:
+    - strongswan_apparmor_enabled | bool
+    - ansible_facts.os_family == 'Debian'
+
+- name: Apply SELinux hardening
+  ansible.builtin.include_tasks: selinux.yml
+  when:
+    - strongswan_selinux_enabled | bool
+    - ansible_facts.os_family in ['RedHat', 'Fedora']
+
+- name: Fetch Let's Encrypt certificates
+  ansible.builtin.include_tasks: letsencrypt.yml
+  when: strongswan_letsencrypt_enable | bool
+
+- name: Configure strongSwan
+  ansible.builtin.include_tasks: config.yml

@@ -1,36 +1,65 @@
-- name: Copy apparmor config
-  template:
-    src: usr.sbin.swanctl.j2
-    dest: "{{ strongswan_apparmor_file }}"
-    owner: root
-    group: root
-    mode: 0644
-  when: strongswan_apparmor_enabled
+---
+# AppArmor hardening for strongSwan. Only runs on Debian-based systems when
+# `strongswan_apparmor_enabled` is true. The required packages are installed
+# here if they are missing.
 
-- name: "Add ABI AppArmor for swanctl"
+- name: Install AppArmor packages
+  ansible.builtin.package:
+    name: "{{ strongswan_apparmor_packages }}"
+    state: present
+
+- name: Record that AppArmor is available
+  ansible.builtin.set_fact:
+    strongswan_apparmor_available: true
+
+# Ubuntu ships swanctl/charon-systemd profiles that rely on the abi/4.0 feature
+# set; add the ABI line if it is missing.
+- name: Add ABI line to swanctl AppArmor profile
   ansible.builtin.lineinfile:
     path: /etc/apparmor.d/usr.sbin.swanctl
     regexp: '^abi <abi/4\.0>,$'
     line: 'abi <abi/4.0>,'
     insertafter: '^#include <tunables/global>$'
+    mode: "0644"
     validate: 'apparmor_parser -d %s'
-  when: ansible_os_family == 'Debian'
+  notify: Reload AppArmor profiles
+  when:
+    - ansible_facts.distribution == 'Ubuntu'
+    - not (_strongswan_is_container | default(false) | bool)
 
-- name: "Add ABI AppArmor for swanctl"
+- name: Add ABI line to charon-systemd AppArmor profile
   ansible.builtin.lineinfile:
     path: /etc/apparmor.d/usr.sbin.charon-systemd
     regexp: '^abi <abi/4\.0>,$'
     line: 'abi <abi/4.0>,'
     insertafter: '^#include <tunables/global>$'
+    mode: "0644"
     validate: 'apparmor_parser -d %s'
-  when: ansible_os_family == 'Debian'
+  notify: Reload AppArmor profiles
+  when:
+    - ansible_facts.distribution == 'Ubuntu'
+    - not (_strongswan_is_container | default(false) | bool)
 
-- name: apparmor | allow to start and read certificates
-  command: apparmor_parser -r /etc/apparmor.d/usr.sbin.swanctl
-  changed_when: false
-  when: strongswan_apparmor_enabled
+# charon-systemd (and swanctl, when loading credentials) must be able to read
+# the certificate and private key material under strongswan_cert_dir.
+- name: Allow charon-systemd to read certificate material
+  ansible.builtin.lineinfile:
+    path: "{{ strongswan_apparmor_charon_file }}"
+    line: "{{ strongswan_cert_dir }}/* r,"
+    create: true
+    mode: "0644"
+  notify: Reload AppArmor profiles
+  when:
+    - strongswan_letsencrypt_enable | bool
+    - not (_strongswan_is_container | default(false) | bool)
 
-- name: apparmor | allow to start 
-  command: apparmor_parser -r /etc/apparmor.d/usr.sbin.charon-systemd
-  changed_when: false
-  when: strongswan_apparmor_enabled  
+- name: Allow swanctl to read certificate material
+  ansible.builtin.lineinfile:
+    path: "{{ strongswan_apparmor_file }}"
+    line: "{{ strongswan_cert_dir }}/* r,"
+    create: true
+    mode: "0644"
+  notify: Reload AppArmor profiles
+  when:
+    - strongswan_letsencrypt_enable | bool
+    - not (_strongswan_is_container | default(false) | bool)
