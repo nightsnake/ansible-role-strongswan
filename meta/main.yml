@@ -1,11 +1,30 @@
 ---
 galaxy_info:
+  role_name: strongswan
+  namespace: nightsnake
   author: Aleksey Uchakin a.k.a. Night_Snake
-  description: Role for install strongswan
+  description: Install and configure strongSwan IPsec with the modern swanctl (VICI) interface
   company: nixman.info
-  min_ansible_version: 2.9
-  github_branch:
-  - name: Ubuntu
-    versions:
-    - jammy
-    - noble
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+    - name: Ubuntu
+      versions:
+        - all
+    - name: EL
+      versions:
+        - all
+    - name: Fedora
+      versions:
+        - all
+  galaxy_tags:
+    - ipsec
+    - vpn
+    - strongswan
+    - swanctl
+    - networking
+
+dependencies: []
