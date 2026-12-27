@@ -1,0 +1,51 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert strongSwan service is running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['strongswan.service'].state == 'running'
+
+    - name: Determine the strongswan.conf path for this OS family
+      ansible.builtin.set_fact:
+        _conf_path: "{{ '/etc/strongswan/strongswan.conf' if ansible_facts.os_family in ['RedHat', 'Fedora'] else '/etc/strongswan.conf' }}"
+
+    - name: Read rendered strongswan.conf
+      ansible.builtin.slurp:
+        src: "{{ _conf_path }}"
+      register: _strongswan_conf
+
+    - name: Assert swanctl load list omits the charon-side vici plugin
+      ansible.builtin.assert:
+        that:
+          - "'load = pem x509 pubkey openssl random' in (_strongswan_conf.content | b64decode)"
+
+    - name: Query swanctl for security associations
+      ansible.builtin.command: swanctl --list-sas
+      register: _list_sas
+      changed_when: false
+      failed_when: false
+
+    - name: Assert swanctl loads cleanly and talks to charon over VICI
+      ansible.builtin.assert:
+        that:
+          - _list_sas.rc == 0
+          - "'failed to load' not in (_list_sas.stdout ~ ' ' ~ _list_sas.stderr)"
+        fail_msg: "swanctl --list-sas failed: {{ _list_sas.stderr }} {{ _list_sas.stdout }}"
+
+    - name: Query swanctl for loaded connections
+      ansible.builtin.command: swanctl --list-conns
+      register: _list_conns
+      changed_when: false
+
+    - name: Assert the test connection was generated and loaded
+      ansible.builtin.assert:
+        that:
+          - "'test-site-to-site' in _list_conns.stdout"
+        fail_msg: "test connection not loaded: {{ _list_conns.stderr }} {{ _list_conns.stdout }}"
