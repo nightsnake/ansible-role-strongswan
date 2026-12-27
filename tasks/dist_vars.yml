@@ -9,20 +9,23 @@
     - "{{ ansible_facts.os_family }}.yml"
     - "default.yml"
 
-- name: Capture host variables
-  ansible.builtin.set_fact:
-    _strongswan_host_vars: "{{ hostvars[inventory_hostname] }}"
-
+# Apply the OS-specific defaults without overriding a value the user set in
+# group_vars/host_vars. Access hostvars per-key: `hostvars[inventory_hostname][item]`
+# resolves only that one key, whereas assigning the whole `hostvars[...]` dict to a
+# fact forces Ansible to eagerly resolve every host variable (which breaks on any
+# unrelated lazy var that is still undefined, e.g. `distro_base` in apt-repos.yml).
 - name: Apply distribution specific variables without overriding user values
   ansible.builtin.set_fact:
-    strongswan_package_list: "{{ _strongswan_host_vars['strongswan_package_list'] | default(_os_specific.strongswan_package_list) }}"
-    strongswan_apparmor_packages: "{{ _strongswan_host_vars['strongswan_apparmor_packages'] | default(_os_specific.strongswan_apparmor_packages) }}"
-    strongswan_selinux_packages: "{{ _strongswan_host_vars['strongswan_selinux_packages'] | default(_os_specific.strongswan_selinux_packages) }}"
-    strongswan_conf_file: "{{ _strongswan_host_vars['strongswan_conf_file'] | default(_os_specific.strongswan_conf_file) }}"
-    strongswan_swanctl_root_dir: "{{ _strongswan_host_vars['strongswan_swanctl_root_dir'] | default(_os_specific.strongswan_swanctl_root_dir) }}"
-    strongswan_swanctl_config_dir: "{{ _strongswan_host_vars['strongswan_swanctl_config_dir'] | default(_os_specific.strongswan_swanctl_config_dir) }}"
-    strongswan_swanctl_scripts_dir: "{{ _strongswan_host_vars['strongswan_swanctl_scripts_dir'] | default(_os_specific.strongswan_swanctl_scripts_dir) }}"
-    strongswan_swanctl_updown_file: "{{ _strongswan_host_vars['strongswan_swanctl_updown_file'] | default(_os_specific.strongswan_swanctl_updown_file) }}"
-    strongswan_x509ca_dir: "{{ _strongswan_host_vars['strongswan_x509ca_dir'] | default(_os_specific.strongswan_x509ca_dir) }}"
-    strongswan_x509_dir: "{{ _strongswan_host_vars['strongswan_x509_dir'] | default(_os_specific.strongswan_x509_dir) }}"
-    strongswan_x509private_dir: "{{ _strongswan_host_vars['strongswan_x509private_dir'] | default(_os_specific.strongswan_x509private_dir) }}"
+    "{{ item }}": "{{ hostvars[inventory_hostname][item] | default(_os_specific[item]) }}"
+  loop:
+    - strongswan_package_list
+    - strongswan_apparmor_packages
+    - strongswan_selinux_packages
+    - strongswan_conf_file
+    - strongswan_swanctl_root_dir
+    - strongswan_swanctl_config_dir
+    - strongswan_swanctl_scripts_dir
+    - strongswan_swanctl_updown_file
+    - strongswan_x509ca_dir
+    - strongswan_x509_dir
+    - strongswan_x509private_dir
