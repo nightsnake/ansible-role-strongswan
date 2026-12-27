@@ -5,6 +5,11 @@
 - name: Gather service facts
   ansible.builtin.service_facts:
 
+# `service_facts` also lists units whose unit files are absent ("not-found"),
+# dangling ("bad") or masked, so "unit in facts" alone is NOT proof that the
+# unit actually exists and can be managed. Acting on such a unit makes the
+# systemd module fail with "Could not find the requested service strongswan-starter".
+# Gate on the unit's status instead.
 - name: Disable and stop the legacy strongswan-starter service
   ansible.builtin.systemd:
     name: strongswan-starter
@@ -13,6 +18,7 @@
   when:
     - ansible_facts.service_mgr == 'systemd'
     - "'strongswan-starter.service' in ansible_facts.services"
+    - ansible_facts.services['strongswan-starter.service'].status not in ['not-found', 'bad', 'masked']
 
 - name: Mask strongswan-starter to prevent accidental start
   ansible.builtin.systemd:
@@ -21,3 +27,4 @@
   when:
     - ansible_facts.service_mgr == 'systemd'
     - "'strongswan-starter.service' in ansible_facts.services"
+    - ansible_facts.services['strongswan-starter.service'].status not in ['not-found', 'bad', 'masked']
